@@ -8,6 +8,14 @@ all-features = true
 version = 2
 yanked = "deny"
 ignore = [
+    # Chrono has no maintained release. It is used for date filters and
+    # local scheduling, and remains a dependency of librqbit-dht.
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained chrono, pending migration here and in librqbit-dht" },
+    { id = "RUSTSEC-2026-0542", reason = "unmaintained humantime used transitively by Arti, no maintained release" },
+    # Arti and spake2 still require dalek 4.1.3. Its AVX-512 backend is
+    # compiled only on nightly, excluded by rust-toolchain.toml and all
+    # release jobs. Keep other affected versions banned below.
+    { id = "RUSTSEC-2026-0620", reason = "4.1.3 on stable has no AVX-512 backend, 5.x updated to 5.1.0" },
     # Unmaintained (not vulnerable) proc-macro crate used at build time by
     # gtk-rs, which Tauri needs on Linux. Nothing to upgrade to until Tauri
     # moves off gtk 0.18.
@@ -68,6 +76,11 @@ allow = [
 ]
 
 [bans]
+# Limit the stable-only exception for RUSTSEC-2026-0620 to 4.1.3.
+deny = [
+    { name = "curve25519-dalek", version = "<4.1.3" },
+    { name = "curve25519-dalek", version = ">4.1.3, <5.1.0" },
+]
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
