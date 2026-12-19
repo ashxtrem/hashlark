@@ -140,6 +140,7 @@ fn protected_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(api::get_settings, api::put_settings))
         .routes(routes!(api::get_history, api::clear_history))
         .routes(routes!(api::list_repos, api::add_repo))
+        .routes(routes!(api::preview_repo))
         .routes(routes!(api::sync_repo))
         .routes(routes!(api::remove_repo))
         .routes(routes!(api::list_favorites))

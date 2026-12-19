@@ -43,7 +43,14 @@ object IntentRouter {
         ACTION_NEW_SEARCH -> AppEvent.Navigate(Destination.Search)
         ACTION_FAVORITES -> AppEvent.Navigate(Destination.Favorites)
         ACTION_HISTORY -> AppEvent.Navigate(Destination.History)
-        Intent.ACTION_SEND -> searchOf(intent.getStringExtra(Intent.EXTRA_TEXT))
+        Intent.ACTION_SEND -> {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            val url = Regex("""(?:https?|hashlark)://[^\s]+""").find(text)?.value
+            val query = SearchIntent.fromSharedText(text)
+            if (url != null && query?.imdbId == null && !url.startsWith("hashlark://search")) {
+                AppEvent.ImportSites(url)
+            } else searchOf(text)
+        }
         Intent.ACTION_PROCESS_TEXT -> searchOf(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString())
         Intent.ACTION_VIEW -> intent.data?.let { fromUri(it, intent.type, readText, readTorrent) }
         else -> null
@@ -63,7 +70,9 @@ object IntentRouter {
         }
         if (uri.scheme == "hashlark") {
             return when (uri.host) {
-                "repo" -> uri.getQueryParameter("url")?.takeIf { it.startsWith("http") }?.let { AppEvent.ImportRepo(it) }
+                "sites", "feed" -> AppEvent.ImportSites(uri.toString())
+                "repo" -> uri.getQueryParameter("url")?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                    ?.let { AppEvent.ImportRepo(it, uri.getQueryParameters("id").toSet()) }
                 "search" -> uri.getQueryParameter("q")
                     ?.let { SearchIntent.fromSharedText(it) }
                     ?.let { AppEvent.RunSearch(it) }

@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ChevronDown, Copy, FlaskConical, LoaderCircle, Plus, Trash2 } from '@lucide/svelte';
+  import { ChevronDown, Copy, FlaskConical, LoaderCircle, Trash2 } from '@lucide/svelte';
   import type { ProviderView, Schemas } from '$lib/api/client';
-  import AddProviderDialog from '$components/AddProviderDialog.svelte';
+  import SitePicker from '$components/SitePicker.svelte';
   import HealthBadge from '$components/HealthBadge.svelte';
   import Modal from '$components/Modal.svelte';
   import ProviderSettingsForm from '$components/ProviderSettingsForm.svelte';
-  import RepositoriesPanel from '$components/RepositoriesPanel.svelte';
+
   import Switch from '$components/Switch.svelte';
   import { CATEGORY_LABELS, duration, ERROR_LABELS } from '$lib/format';
   import { startChallenge } from '$lib/actions';
@@ -29,7 +29,7 @@
   let testing = $state<Record<string, boolean>>({});
   let expanded = $state<Record<string, boolean>>({});
   let drafts = $state<Record<string, { route: Route; proxy: string }>>({});
-  let adding = $state(false);
+
   let viewing = $state<{ name: string; yaml: string } | null>(null);
 
   let enabledCount = $derived(providers.list.filter((p) => p.enabled).length);
@@ -39,7 +39,8 @@
   async function patch(p: ProviderView, body: Schemas['ProviderPatch'], message?: string) {
     try {
       providers.put(await app.client.updateProvider(p.id, body));
-      if (message) toasts.success(message);
+      if(body.enabled) await test(p);
+      else if (message) toasts.success(message);
     } catch (e) {
       toasts.error(errorMessage(e));
       await providers.load();
@@ -111,23 +112,20 @@
   }
 </script>
 
-<svelte:head><title>Providers – Hashlark</title></svelte:head>
+<svelte:head><title>Search sites – Hashlark</title></svelte:head>
 
 <div class="mx-auto max-w-4xl px-6 py-6">
   <header class="mb-5 flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-semibold">Providers</h1>
+      <h1 class="text-2xl font-semibold">Search sites</h1>
       <p class="mt-1 text-sm text-muted">
-        {enabledCount} of {providers.list.length} enabled. Providers that keep failing are paused
+        {enabledCount} of {providers.list.length} enabled. Sites that keep failing are paused
         automatically and retried later.
       </p>
     </div>
-    <div class="flex gap-2">
-      <a class="btn-outline" href="/editor">Write a definition</a>
-      <button class="btn-primary" onclick={() => (adding = true)}><Plus size={16} /> Add provider</button>
-    </div>
   </header>
-
+  <SitePicker />
+  <h2 class="mb-3 text-lg font-semibold">Site settings</h2>
   {#if !providers.loaded}
     <p class="flex items-center gap-2 text-muted"><LoaderCircle size={16} class="animate-spin" /> Loading…</p>
   {:else if providers.error}
@@ -233,10 +231,10 @@
 </div>
 
 <div class="mx-auto max-w-4xl px-6 pb-10">
-  <RepositoriesPanel />
+
 </div>
 
-<AddProviderDialog open={adding} onclose={() => (adding = false)} />
+
 
 <Modal open={viewing !== null} title={viewing ? `${viewing.name} definition` : ''} onclose={() => (viewing = null)}>
   <pre class="max-h-96 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-xs">{viewing?.yaml}</pre>

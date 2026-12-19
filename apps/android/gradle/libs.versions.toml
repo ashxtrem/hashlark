@@ -21,6 +21,7 @@ androidxTestRunner = "1.7.0"
 robolectric = "4.16.1"
 
 [libraries]
+zxing = { module = "com.journeyapps:zxing-android-embedded", version = "4.3.0" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

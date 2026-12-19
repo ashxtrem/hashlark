@@ -124,16 +124,18 @@ class LanController(
         try {
             val opened = opener(deviceName(), events)
             lan = opened
+            // The device picker reads the first running state immediately.
             _state.update {
                 it.copy(
                     running = true,
                     name = opened.identity.name,
                     addresses = opened.addresses(),
+                    devices = opened.devices(),
+                    pairing = opened.pairing(),
                     error = null,
                     discoveryError = opened.discoveryError,
                 )
             }
-            refresh()
         } catch (e: CancellationException) {
             releaseMulticast()
             throw e

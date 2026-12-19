@@ -4,6 +4,20 @@ All notable changes to Hashlark are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- Find search sites by name, category or website address on Android and desktop. Enable and test several sites together.
+- Review signed site packs, select which sites to enable, and share a setup by QR code or link. API keys stay on the original device.
+- Share a page with Hashlark from an Android browser or drag a link from a desktop browser. Connect a Jackett or Prowlarr feed without typing a name.
+- Choose Hashlark, an installed client, a paired device or **Ask each time** under **Settings → Download with**.
+
+### Fixed
+
+- Android asks which app to use when the preferred magnet handler is missing or unset.
+- Site pack installation checks that the publisher matches the one shown during review.
+
 ## [0.4.0] - 2026-11-12
 
 ### Added
@@ -36,8 +50,8 @@ All notable changes to Hashlark are listed here. The format follows [Keep a Chan
   - Server: `[torrents]` in `hashlark.toml`, the `/api/v1/torrents` routes, and port 6881 over TCP and UDP.
 - **Send results to another device on the same network** ([ADR 0016](docs/adr/0016-lan-device-handoff.md)). The phone sends a magnet to the computer, which opens it in its torrent client, and the computer can send to the phone too.
   - Devices find each other with mDNS, or by a typed address. They pair once with a 6-digit PIN using SPAKE2, and links are encrypted with ChaCha20-Poly1305, with replay protection. No account or cloud is involved.
-  - Desktop: **Settings → Devices on this network** (off by default) and **Send to device** in the result details.
-  - Android: **Send to computer** on results, plus **Settings → Devices on this network** with the phone's address and **Show pairing PIN**. It runs only while the app is open.
+  - Desktop: **Settings â†’ Devices on this network** (off by default) and **Send to device** in the result details.
+  - Android: **Send to computer** on results, plus **Settings â†’ Devices on this network** with the phone's address and **Show pairing PIN**. It runs only while the app is open.
   - New crate `hashlark-lan`, with `lan-send` and `lan-receive` examples for testing.
 - **Public Domain Torrents** (built in): about 1,000 classic films in the public domain, with the `.torrent` for each format on the film's page.
 - Definitions: `search.body` sends a templated request body (JSON by default) for APIs that don't take query parameters or forms.
@@ -55,7 +69,7 @@ All notable changes to Hashlark are listed here. The format follows [Keep a Chan
 
 ### Changed
 
-- **Android search screen refactor.** Search controls sit above the results, which use the full width until one is opened. Details then open beside them only when two comfortable panes fit (about 840 dp and wider, after navigation, insets and text scale), and otherwise full-screen with the navigation hidden, so the Galaxy Z Fold7 inner display (about 750 × 832 dp) uses list → full-screen details.
+- **Android search screen refactor.** Search controls sit above the results, which use the full width until one is opened. Details then open beside them only when two comfortable panes fit (about 840 dp and wider, after navigation, insets and text scale), and otherwise full-screen with the navigation hidden, so the Galaxy Z Fold7 inner display (about 750 Ã— 832 dp) uses list â†’ full-screen details.
   - Rows show a two-line filename with labelled size, seeds (unknown is not zero) and sources, and one save action; the details have the primary "Open in client" action, copy, share, `.torrent`, source links and expandable technical information.
   - A visible sort control, clearer provider status (partial failure, stopped search, no provider enabled), a filter sheet or dialog that applies only on Apply, a green warm-neutral theme (dark mode and dynamic colour kept), and a sidebar from 1200 dp.
   - Not yet verified on a physical Fold7: hinge behaviour, the soft keyboard and TalkBack.

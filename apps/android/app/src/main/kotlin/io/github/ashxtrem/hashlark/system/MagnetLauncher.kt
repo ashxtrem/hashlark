@@ -3,6 +3,7 @@
 package io.github.ashxtrem.hashlark.system
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -41,17 +42,21 @@ object MagnetLauncher {
 
     /**
      * Opens [magnet] in [preferredPackage] when that app is still installed
-     * and handles magnets, else in the first other client. Always targets an
-     * app explicitly, so the link never comes back to Hashlark.
+     * and handles magnets. Otherwise ask, excluding Hashlark to prevent a loop.
      */
     fun open(context: Context, magnet: String, preferredPackage: String? = null): Outcome {
         val intent = viewIntent(magnet)
         val handlers = handlers(context)
-        val target = handlers.firstOrNull { it.packageName == preferredPackage } ?: handlers.firstOrNull()
-            ?: return Outcome.NoHandler
-        intent.setPackage(target.packageName)
+        if (handlers.isEmpty()) return Outcome.NoHandler
+        val target = handlers.firstOrNull { it.packageName == preferredPackage }
+        val launch = if (target != null) intent.setPackage(target.packageName) else {
+            Intent.createChooser(intent, "Open magnet with").putExtra(
+                Intent.EXTRA_EXCLUDE_COMPONENTS,
+                arrayOf(ComponentName(context, io.github.ashxtrem.hashlark.MainActivity::class.java)),
+            )
+        }
         return try {
-            context.startActivity(intent)
+            context.startActivity(launch)
             Outcome.Opened
         } catch (_: ActivityNotFoundException) {
             Outcome.NoHandler

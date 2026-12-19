@@ -10,7 +10,7 @@
       "name": "GPL-3.0-or-later",
       "identifier": "GPL-3.0-or-later"
     },
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -970,6 +970,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/repos/preview": {
+      "post": {
+        "tags": [
+          "repositories"
+        ],
+        "summary": "Review the publisher and sites before adding a pack.",
+        "operationId": "preview_repo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRepoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepoPreview"
                 }
               }
             }
@@ -2075,6 +2110,12 @@
           "url"
         ],
         "properties": {
+          "public_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "url": {
             "type": "string",
             "description": "The repository folder or its `index.json`."
@@ -2580,6 +2621,14 @@
       "DownloadSettings": {
         "type": "object",
         "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Preferred result destination on this device (never an executable path).",
+            "default": null
+          },
           "torrent_dir": {
             "type": [
               "string",
@@ -3442,6 +3491,48 @@
           }
         }
       },
+      "RepoPreview": {
+        "type": "object",
+        "description": "What a repository looks like before it is added: lets a front end show\nthe signing key for the user to trust (trust on first use).",
+        "required": [
+          "url",
+          "name",
+          "fingerprint",
+          "definitions",
+          "public_key",
+          "sites",
+          "exists"
+        ],
+        "properties": {
+          "definitions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exists": {
+            "type": "boolean",
+            "description": "Already added."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "Short form of the signing key that would be pinned."
+          },
+          "name": {
+            "type": "string"
+          },
+          "public_key": {
+            "type": "string"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "RepoView": {
         "type": "object",
         "description": "A definition repository as shown to users.",
@@ -4072,6 +4163,7 @@
           "downloads": {
             "$ref": "#/components/schemas/DownloadSettings",
             "default": {
+              "destination": null,
               "torrent_dir": null
             }
           },

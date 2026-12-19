@@ -141,6 +141,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.zxing)
 
     implementation(platform(libs.compose.bom))
     androidTestImplementation(platform(libs.compose.bom))

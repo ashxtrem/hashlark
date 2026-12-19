@@ -51,6 +51,8 @@ pub struct RepoPreview {
     /// Short form of the signing key that would be pinned.
     pub fingerprint: String,
     pub definitions: usize,
+    pub public_key: String,
+    pub sites: Vec<String>,
     /// Already added.
     pub exists: bool,
 }
@@ -139,12 +141,27 @@ impl Engine {
             name: index.name,
             fingerprint: repos::fingerprint(&index.public_key),
             definitions: index.definitions.len(),
+            public_key: index.public_key,
+            sites: index
+                .definitions
+                .iter()
+                .map(|entry| entry.id.clone())
+                .collect(),
             exists: exists.is_some(),
         })
     }
 
     /// Adds a repository and installs its definitions (disabled).
     pub async fn add_repo(&self, url: &str) -> Result<(RepoView, SyncReport)> {
+        self.add_reviewed_repo(url, None).await
+    }
+
+    /// Require the same publisher the user approved in the preview.
+    pub async fn add_reviewed_repo(
+        &self,
+        url: &str,
+        publisher: Option<&str>,
+    ) -> Result<(RepoView, SyncReport)> {
         let url = repos::normalize_repo_url(url)?;
         let exists: Option<String> =
             sqlx::query_scalar("SELECT id FROM definition_repos WHERE url = ?")
@@ -155,7 +172,7 @@ impl Engine {
             return Err(Error::Invalid("this repository is already added".into()));
         }
         let (bytes, signature) = self.fetch_index(&url).await?;
-        let index = repos::verify_index(&bytes, &signature, None)?;
+        let index = repos::verify_index(&bytes, &signature, publisher)?;
         let id = format!("repo-{:08x}", fnv1a64(url.as_str()) as u32);
         sqlx::query(
             "INSERT INTO definition_repos (id, url, name, public_key, created_at)
@@ -454,7 +471,19 @@ mod tests {
                 .all(|r| r.builtin || r.url != url)
         );
 
-        let (repo, _) = engine.add_repo(&url).await.unwrap();
+        assert_eq!(preview.sites, ["site-a"]);
+        assert_eq!(preview.public_key, public);
+        let (_, different_publisher) = generate_keypair();
+        assert!(
+            engine
+                .add_reviewed_repo(&url, Some(&different_publisher))
+                .await
+                .is_err()
+        );
+        let (repo, _) = engine
+            .add_reviewed_repo(&url, Some(&preview.public_key))
+            .await
+            .unwrap();
         assert_eq!(
             repo.fingerprint.as_deref(),
             Some(preview.fingerprint.as_str())

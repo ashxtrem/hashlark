@@ -28,7 +28,7 @@
     <ul class="list-disc space-y-1.5 pl-5 text-muted">
       <li>
         It starts with <strong class="text-fg">legal sources only</strong>, such as the Internet Archive. You
-        can add other providers under <em>Providers</em>.
+        can add more sites under <em>Search sites</em>.
       </li>
       <li>Hashlark hosts no content and doesn't download anything itself.</li>
       <li>

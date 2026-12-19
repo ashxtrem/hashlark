@@ -54,6 +54,29 @@ afterEach(() => {
 });
 
 describe('download', () => {
+  it('waits for a destination without starting a download', async () => {
+    app.settings!.downloads.destination = 'ask';
+    await download(r);
+    expect(ui.chooseClient?.id).toBe(r.id);
+    expect(add).not.toHaveBeenCalled();
+    expect(openMagnet).not.toHaveBeenCalled();
+    ui.chooseClient = null;
+    await download(r, { builtin: true });
+    expect(add).toHaveBeenCalledOnce();
+  });
+
+  it('routes to a selected app or a paired device', async () => {
+    setEnabled(false);
+    app.settings!.downloads.destination = 'app:Transmission';
+    await download(r);
+    expect(openMagnet).toHaveBeenCalledWith(MAGNET, 'Transmission');
+    app.settings!.downloads.destination = 'device';
+    await download(r);
+    expect(ui.sendTarget?.url).toBe(MAGNET);
+    expect(openMagnet).toHaveBeenCalledOnce();
+    ui.sendTarget = null;
+  });
+
   it('with the built-in client on, adds the result and offers Show', async () => {
     await download(r);
     expect(add).toHaveBeenCalledTimes(1);

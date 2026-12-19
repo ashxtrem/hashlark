@@ -167,6 +167,7 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             commands::api_endpoint,
+            commands::torrent_clients,
             commands::open_magnet,
             commands::open_url,
             commands::save_torrent,

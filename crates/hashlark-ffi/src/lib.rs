@@ -455,10 +455,14 @@ impl HashlarkEngine {
     }
 
     /// Adds a repository; returns `{ "repo": RepoView, "sync": SyncReport }`.
-    pub async fn add_repo(self: Arc<Self>, url: String) -> Result<String, HashlarkError> {
+    pub async fn add_repo(
+        self: Arc<Self>,
+        url: String,
+        public_key: String,
+    ) -> Result<String, HashlarkError> {
         let engine = self.engine.clone();
         run_json(async move {
-            let (repo, sync) = engine.add_repo(&url).await?;
+            let (repo, sync) = engine.add_reviewed_repo(&url, Some(&public_key)).await?;
             Ok(serde_json::json!({ "repo": repo, "sync": sync }))
         })
         .await

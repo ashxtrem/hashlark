@@ -59,7 +59,7 @@ interface HashlarkApi {
 
     suspend fun repos(): List<RepoView>
     suspend fun previewRepo(url: String): RepoPreview
-    suspend fun addRepo(url: String): AddRepoResponse
+    suspend fun addRepo(url: String, publicKey: String): AddRepoResponse
     suspend fun syncRepo(id: String): SyncReport
     suspend fun removeRepo(id: String)
 
@@ -168,7 +168,7 @@ class EngineApi(private val engine: HashlarkEngine) : HashlarkApi {
 
     override suspend fun previewRepo(url: String) = decode<RepoPreview> { engine.previewRepo(url) }
 
-    override suspend fun addRepo(url: String) = decode<AddRepoResponse> { engine.addRepo(url) }
+    override suspend fun addRepo(url: String, publicKey: String) = decode<AddRepoResponse> { engine.addRepo(url, publicKey) }
 
     override suspend fun syncRepo(id: String) = decode<SyncReport> { engine.syncRepo(id) }
 

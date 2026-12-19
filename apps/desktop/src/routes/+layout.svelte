@@ -19,6 +19,9 @@
   import WelcomeDialog from '$components/WelcomeDialog.svelte';
   import WhenDoneDialog from '$components/WhenDoneDialog.svelte';
   import { onLinkOpen } from '$lib/platform';
+  import ClientPicker from '$components/ClientPicker.svelte';
+  import { address, setupLink } from '$lib/setup';
+  import { ui as dialogs } from '$lib/state/ui.svelte';
   import { parseSearchLink } from '$lib/searchLink';
   import { app } from '$lib/state/app.svelte';
   import { favorites } from '$lib/state/favorites.svelte';
@@ -50,6 +53,11 @@
    * brings the window forward, which the Rust side does.
    */
   function openLink(url: string) {
+    if (setupLink(url)) {
+      dialogs.setup = url;
+      void goto('/providers');
+      return;
+    }
     const link = parseSearchLink(url);
     if (!link?.q) return;
     search.open(link);
@@ -64,6 +72,15 @@
   /** `.torrent` files dropped anywhere on the window are added. */
   function onDrop(e: DragEvent) {
     dropping = false;
+    if (!hasFiles(e) && app.connection==='ready') {
+      const url=e.dataTransfer?.getData('text/uri-list').split(/\r?\n/).find(line=>!line.startsWith('#')) || e.dataTransfer?.getData('text/plain') || '';
+      if (address(url)||setupLink(url)) {
+        e.preventDefault();
+        dialogs.setup=url;
+        void goto('/providers');
+      }
+      return;
+    }
     if (!hasFiles(e) || app.connection !== 'ready') return;
     e.preventDefault();
     const files = [...(e.dataTransfer?.files ?? [])];
@@ -73,6 +90,7 @@
 
 <svelte:window
   ondragover={(e) => {
+    if (e.dataTransfer?.types.includes('text/uri-list')) e.preventDefault();
     if (!hasFiles(e) || app.connection !== 'ready') return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
@@ -95,6 +113,7 @@
   </div>
   <ResultDetails names={providers.names} />
   <NoHandlerDialog />
+  <ClientPicker />
   <DevicePicker />
   <ChallengeDialog />
   <WelcomeDialog />

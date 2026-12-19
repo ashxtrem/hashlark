@@ -98,6 +98,7 @@
 
 <form class="mx-auto max-w-3xl space-y-5 px-6 py-6 pb-24" onsubmit={save}>
   <h1 class="text-2xl font-semibold">Settings</h1>
+  <TorrentSettingsPanel bind:t={draft.torrents} bind:downloads={draft.downloads} />
 
   <section class="card space-y-4 p-5">
     <h2 class="font-semibold">Search</h2>
@@ -192,7 +193,7 @@
         </p>
       {/if}
     </div>
-    <p class="hint">Providers can also use Tor individually (Providers → Details → Route).</p>
+    <p class="hint">Providers can also use Tor individually (Search sites → Details → Route).</p>
     <p class="hint">Downloads don't use Tor or this proxy; see Torrent client.</p>
     <label class="block max-w-xs">
       <span class="label">Requests per second to one site</span>
@@ -221,7 +222,7 @@
     {/if}
   </section>
 
-  <TorrentSettingsPanel bind:t={draft.torrents} />
+
 
   <section class="card space-y-4 p-5">
     <h2 class="font-semibold">Saved .torrent files</h2>

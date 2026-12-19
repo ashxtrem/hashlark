@@ -133,7 +133,7 @@ fun ResultsPane(
             state.progress.providers.isEmpty() || enabledProviders == 0 -> CenteredMessage(
                 "No provider can handle this search",
                 body = if (enabledProviders == 0) "No provider is enabled. Turn some on to search." else "Enable more providers, or try other categories.",
-                action = { Button(onClick = onOpenProviders) { Text("Open Providers") } },
+                action = { Button(onClick = onOpenProviders) { Text("Open search sites") } },
             )
             summary.failed == summary.total -> CenteredMessage(
                 if (summary.total == 1) "The provider could not answer" else "None of the ${summary.total} providers could answer",
@@ -183,7 +183,7 @@ private fun FirstUse(enabledProviders: Int, onOpenProviders: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Button(onClick = onOpenProviders) { Text("Open Providers") }
+                Button(onClick = onOpenProviders) { Text("Open search sites") }
             } else {
                 Text("Search every provider at once", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Text(

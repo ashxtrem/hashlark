@@ -14,7 +14,7 @@ use hashlark_core::aggregator::SearchOutcome;
 use hashlark_core::definition::store::StoredDefinition;
 use hashlark_core::engine::HistoryEntry;
 use hashlark_core::engine::{
-    ApiKeyInfo, DefinitionCheck, Favorite, NewApiKey, RepoView, Session, SyncReport,
+    ApiKeyInfo, DefinitionCheck, Favorite, NewApiKey, RepoPreview, RepoView, Session, SyncReport,
 };
 use hashlark_core::model::TargetKind;
 use hashlark_core::{
@@ -465,6 +465,7 @@ pub async fn list_repos(State(state): State<AppState>) -> ApiResult<Json<Vec<Rep
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct AddRepoRequest {
+    pub public_key: Option<String>,
     /// The repository folder or its `index.json`.
     pub url: String,
 }
@@ -473,6 +474,20 @@ pub struct AddRepoRequest {
 pub struct AddRepoResponse {
     pub repo: RepoView,
     pub sync: SyncReport,
+}
+
+/// Review the publisher and sites before adding a pack.
+#[utoipa::path(
+    post, path = "/repos/preview", tag = "repositories",
+    request_body = AddRepoRequest,
+    responses((status = 200, body = RepoPreview)),
+    security(("bearer" = []))
+)]
+pub async fn preview_repo(
+    State(state): State<AppState>,
+    Json(request): Json<AddRepoRequest>,
+) -> ApiResult<Json<RepoPreview>> {
+    Ok(Json(state.engine.preview_repo(&request.url).await?))
 }
 
 /// Adds a signed definition repository. Its providers are added disabled.
@@ -490,7 +505,10 @@ pub async fn add_repo(
     State(state): State<AppState>,
     Json(request): Json<AddRepoRequest>,
 ) -> ApiResult<(StatusCode, Json<AddRepoResponse>)> {
-    let (repo, sync) = state.engine.add_repo(&request.url).await?;
+    let (repo, sync) = state
+        .engine
+        .add_reviewed_repo(&request.url, request.public_key.as_deref())
+        .await?;
     Ok((StatusCode::CREATED, Json(AddRepoResponse { repo, sync })))
 }
 

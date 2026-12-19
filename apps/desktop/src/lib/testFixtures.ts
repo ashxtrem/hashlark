@@ -15,7 +15,7 @@ export function defaultSettings(): Settings {
       tor: { enabled: false, mode: 'embedded', socks_url: 'socks5h://127.0.0.1:9050' },
     },
     magnets: { append_default_trackers: false, trackers_url: null },
-    downloads: { torrent_dir: null },
+    downloads: { torrent_dir: null, destination: null },
     ui: { first_run_done: true, theme: 'system' },
     updates: { check_for_updates: true },
     torrents: {

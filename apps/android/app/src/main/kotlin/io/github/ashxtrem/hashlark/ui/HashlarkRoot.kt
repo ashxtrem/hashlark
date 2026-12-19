@@ -137,9 +137,13 @@ fun HashlarkRoot(screens: Screens, pendingDefinition: PendingDefinition?, onDefi
                     destination = Destination.Search
                     screens.search.run(event.query)
                 }
+                is AppEvent.ImportSites -> {
+                    destination = Destination.Providers
+                    screens.providers.setup.value = event.link
+                }
                 is AppEvent.ImportRepo -> {
                     destination = Destination.Providers
-                    screens.repos.requestAdd(event.url)
+                    screens.providers.setup.value = io.github.ashxtrem.hashlark.ui.providers.setupLink("repo", event.url, event.ids)
                 }
                 is AppEvent.ImportDefinition -> Unit // shown by the activity through pendingDefinition
                 is AppEvent.AddTorrent -> app.requestAdd(event.source)
@@ -343,13 +347,31 @@ fun HashlarkRoot(screens: Screens, pendingDefinition: PendingDefinition?, onDefi
             onDismiss = { actions.noHandlerMagnet = null },
         )
     }
+    actions.chooseClient?.let { result ->
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val handlers = remember { io.github.ashxtrem.hashlark.system.MagnetLauncher.handlers(context) }
+        fun choose(id: String) {
+            actions.chooseClient = null
+            actions.open(result, choice = id)
+        }
+        AlertDialog(
+            onDismissRequest = { actions.chooseClient = null },
+            title = { Text("Download with") },
+            text = { androidx.compose.foundation.lazy.LazyColumn {
+                item { TextButton(onClick = { choose("builtin") }) { Text("Hashlark") } }
+                items(handlers.size) { i -> TextButton(onClick = { choose(handlers[i].packageName) }) { Text(handlers[i].label) } }
+                if (lan != null) item { TextButton(onClick = { choose("device") }) { Text("Paired device") } }
+            } },
+            confirmButton = { TextButton(onClick = { actions.chooseClient = null }) { Text("Cancel") } },
+        )
+    }
     val sendTarget = actions.sendTarget
     if (sendTarget != null && lan != null) {
         SendToDeviceSheet(sendTarget, lan, say = { app.say(it) }, onDismiss = { actions.sendTarget = null })
     }
     // The one-time notice, the Add sheet and the permission prompts of every add.
     AddTorrentFlow(app)
-    trustPreview?.let { TrustDialog(it, onTrust = screens.repos::confirmAdd, onDismiss = screens.repos::cancelAdd) }
+    trustPreview?.let { TrustDialog(it, screens.repos.suggestions, onTrust = { ids -> screens.repos.confirmAdd(ids, screens.providers) }, onDismiss = screens.repos::cancelAdd) }
     pendingDefinition?.let { pending ->
         AddProviderDialog(
             vm = screens.providers,
@@ -414,7 +436,7 @@ private fun WelcomeDialog(onAccept: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Hashlark searches many torrent indexers at once and hands what you pick to your torrent client.")
-                Text("• It starts with legal sources only, such as the Internet Archive. You can add other providers under Providers.")
+                Text("• It starts with legal sources only, such as the Internet Archive. You can add more sites under Search sites.")
                 Text("• Hashlark hosts no content and doesn't download anything itself.")
                 Text(
                     "• No telemetry. Hashlark only contacts the providers you enable, definition repositories you add, " +

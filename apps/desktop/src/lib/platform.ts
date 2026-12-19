@@ -15,9 +15,13 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
 export type OpenOutcome = 'opened' | 'no_handler';
 
 /** Hands a magnet link to the registered torrent client. */
-export async function openMagnet(url: string): Promise<OpenOutcome> {
+export async function torrentClients(): Promise<string[]> {
+  return isTauri() ? invoke<string[]>('torrent_clients') : [];
+}
+
+export async function openMagnet(url: string, client?: string): Promise<OpenOutcome> {
   if (isTauri()) {
-    const outcome = await invoke<{ status: OpenOutcome }>('open_magnet', { url });
+    const outcome = await invoke<{ status: OpenOutcome }>('open_magnet', { url, client });
     return outcome.status;
   }
   // The browser passes magnet: links to the OS of the device it runs on.
@@ -30,9 +34,9 @@ export async function openMagnet(url: string): Promise<OpenOutcome> {
  * opened with the default app (returns the saved path); in a browser it's
  * downloaded by the browser.
  */
-export async function openTorrent(url: string, title: string): Promise<string | null> {
+export async function openTorrent(url: string, title: string, client?: string): Promise<string | null> {
   if (isTauri()) {
-    return invoke<string>('save_torrent', { url, title, open: true });
+    return invoke<string>('save_torrent', { url, title, open: true, client });
   }
   window.open(url, '_blank', 'noopener');
   return null;
