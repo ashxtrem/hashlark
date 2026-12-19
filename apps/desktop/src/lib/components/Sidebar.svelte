@@ -10,7 +10,7 @@
     { href: '/', label: 'Search', icon: Search },
     { href: '/downloads', label: 'Downloads', icon: Download },
     { href: '/favorites', label: 'Favourites', icon: Star },
-    { href: '/providers', label: 'Providers', icon: Plug },
+    { href: '/providers', label: 'Search sites', icon: Plug },
     { href: '/history', label: 'History', icon: History },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];

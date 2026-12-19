@@ -169,6 +169,8 @@ pub struct MagnetSettings {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(default)]
 pub struct DownloadSettings {
+    /// Preferred result destination on this device (never an executable path).
+    pub destination: Option<String>,
     /// Where `.torrent` files are saved. `None` means the OS downloads folder.
     #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
     pub torrent_dir: Option<PathBuf>,

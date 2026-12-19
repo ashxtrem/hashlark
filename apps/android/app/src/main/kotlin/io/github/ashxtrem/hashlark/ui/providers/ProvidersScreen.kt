@@ -101,17 +101,18 @@ fun ProvidersScreen(
     var showRepos by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { app.refreshProviders() }
 
-    if (showRepos) {
+    val incoming by providersVm.setup.collectAsStateWithLifecycle()
+    if (showRepos && incoming == null) {
         RepositoriesScreen(reposVm, onBack = { showRepos = false }, modifier = modifier)
         return
     }
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            ScreenTitle("Providers") {
+            ScreenTitle("Search sites") {
                 TextButton(onClick = { showRepos = true }) {
                     Icon(Icons.Filled.Storage, contentDescription = null, Modifier.size(18.dp))
-                    Text("Repositories", Modifier.padding(start = 8.dp))
+                    Text("Site packs", Modifier.padding(start = 8.dp))
                 }
             }
             val list = providers
@@ -145,12 +146,16 @@ fun ProvidersScreen(
         }
         ExtendedFloatingActionButton(
             onClick = { showAdd = true },
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Add") },
+            icon = { Icon(Icons.Filled.Add, contentDescription = "Add sites") },
+            text = { Text("Add sites") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
-    if (showAdd) AddProviderDialog(providersVm, onDismiss = { showAdd = false }, onAdded = { selected = it.id })
+    if (showAdd || incoming != null) SiteCatalogue(
+        providers.orEmpty(), providersVm, reposVm, incoming,
+        onDismiss = { showAdd = false; providersVm.setup.value = null; showRepos = false },
+        onAdded = { selected = it.id },
+    )
 }
 
 @Composable

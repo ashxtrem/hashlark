@@ -247,8 +247,12 @@ export class Api {
     return unwrap(await this.client.GET('/repos'));
   }
 
-  async addRepo(url: string): Promise<{ repo: RepoView; sync: SyncReport }> {
-    return unwrap(await this.client.POST('/repos', { body: { url } }));
+  async previewRepo(url: string): Promise<Schemas['RepoPreview']> {
+    return unwrap(await this.client.POST('/repos/preview', { body: { url } }));
+  }
+
+  async addRepo(url: string, public_key?: string): Promise<{ repo: RepoView; sync: SyncReport }> {
+    return unwrap(await this.client.POST('/repos', { body: { url, public_key } }));
   }
 
   async syncRepo(id: string): Promise<SyncReport> {

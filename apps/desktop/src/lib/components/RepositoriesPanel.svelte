@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LoaderCircle, Plus, RefreshCw, ShieldCheck, Trash2 } from '@lucide/svelte';
+  import { LoaderCircle, RefreshCw, ShieldCheck, Trash2 } from '@lucide/svelte';
   import type { RepoView, SyncReport } from '$lib/api/client';
   import { dateTime } from '$lib/format';
   import { app } from '$lib/state/app.svelte';
@@ -9,8 +9,9 @@
   import { errorMessage, toasts } from '$lib/state/toasts.svelte';
 
   let repos = $state<RepoView[] | null>(null);
+  let { review, share, revision }: {review: (s:string)=>void;share:(s:string)=>void;revision:number}=$props();
   let url = $state('');
-  let adding = $state(false);
+  $effect(()=>{ if(revision) void load(); });
   let syncing = $state<Record<string, boolean>>({});
 
   onMount(load);
@@ -32,22 +33,6 @@
     if (!parts.length) parts.push('no changes');
     if (r.errors.length) parts.push(`${r.errors.length} skipped`);
     return parts.join(', ');
-  }
-
-  async function add(e: SubmitEvent) {
-    e.preventDefault();
-    adding = true;
-    try {
-      const { repo, sync } = await app.client.addRepo(url.trim());
-      toasts.success(`Added ${repo.name ?? 'repository'}: ${summary(sync)}`);
-      for (const err of sync.errors) toasts.error(err);
-      url = '';
-      await Promise.all([load(), providers.load()]);
-    } catch (err) {
-      toasts.error(errorMessage(err));
-    } finally {
-      adding = false;
-    }
   }
 
   async function sync(r: RepoView) {
@@ -76,19 +61,16 @@
 </script>
 
 <section class="mt-10">
-  <h2 class="text-lg font-semibold">Definition repositories</h2>
+  <h2 class="text-lg font-semibold">Site packs</h2>
   <p class="mt-1 text-sm text-muted">
-    Signed collections of provider definitions, updated automatically once a day. The signing key
+    Signed collections of search sites, updated automatically once a day. The signing key
     seen when you add a repository is remembered; updates signed with another key are refused.
   </p>
 
-  <form class="mt-3 flex gap-2" onsubmit={add}>
-    <input class="input" type="url" placeholder="https://example.org/hashlark-definitions/" bind:value={url} required />
-    <button class="btn-primary shrink-0" type="submit" disabled={adding || !url.trim()}>
-      {#if adding}<LoaderCircle size={15} class="animate-spin" />{:else}<Plus size={15} />{/if} Add
-    </button>
+  <form class="mt-3 flex flex-wrap gap-2" onsubmit={e=>{e.preventDefault();review(url.trim())}}>
+    <input class="input min-w-0 flex-1" aria-label="Site pack link" placeholder="Paste a site pack link" bind:value={url} required />
+    <button class="btn-primary" disabled={!url.trim()}>Review pack</button>
   </form>
-
   {#if repos === null}
     <p class="mt-3 flex items-center gap-2 text-muted"><LoaderCircle size={16} class="animate-spin" /> Loading…</p>
   {:else}
@@ -106,6 +88,7 @@
             {/if}
           </div>
           {#if !r.builtin}
+            <button class="btn-outline" onclick={()=>share(r.url)}>Share QR</button>
             <button class="btn-outline" disabled={syncing[r.id]} onclick={() => sync(r)}>
               <RefreshCw size={14} class={syncing[r.id] ? 'animate-spin' : ''} /> Sync
             </button>

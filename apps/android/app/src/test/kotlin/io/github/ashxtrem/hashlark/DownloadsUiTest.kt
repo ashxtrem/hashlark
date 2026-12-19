@@ -80,6 +80,36 @@ class DownloadsUiTest {
         compose.waitForIdle()
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun sharedSitesWaitForReviewAndRunTestsOnConfirmation() {
+        val h = harness()
+        h.showApp()
+        compose.runOnIdle { h.app.post(AppEvent.ImportSites("hashlark://sites?id=alpha&id=beta")) }
+        compose.waitUntil(5_000) { h.text("Enable and test (2)") }
+        assertFalse(h.text("Connected"))
+        compose.onNodeWithText("Enable and test (2)").performClick()
+        compose.waitUntil(5_000) { count("Connected") == 2 }
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        assertFalse(h.text("Add search sites"))
+        compose.onNodeWithContentDescription("Add sites").performClick()
+        assertTrue(h.text("Add search sites"))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun downloadChoiceIsSavedWithSettings() {
+        val h = harness()
+        h.showApp()
+        h.go(Destination.Settings)
+        compose.onNodeWithText("Download with").performClick()
+        compose.onNodeWithText("Ask each time").performClick()
+        compose.onNodeWithText("Save changes").performClick()
+        compose.waitUntil(5_000) { h.api.settings.downloads.destination == "ask" }
+        assertTrue(h.api.settings.torrents.enabled)
+    }
+
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
 
     @Test
@@ -104,7 +134,7 @@ class DownloadsUiTest {
     fun rail_has_all_six_destinations() {
         val h = harness()
         h.showApp()
-        for (label in listOf("Search", "Downloads", "Favourites", "History", "Providers", "Settings")) {
+        for (label in listOf("Search", "Downloads", "Favourites", "History", "Search sites", "Settings")) {
             assertTrue(label, h.text(label))
         }
         h.go(Destination.History)

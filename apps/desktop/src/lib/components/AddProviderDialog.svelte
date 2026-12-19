@@ -3,6 +3,7 @@
   import { CircleAlert, CircleCheck, FileUp, LoaderCircle, Search } from '@lucide/svelte';
   import Modal from './Modal.svelte';
   import { ApiError, type DefinitionCheck, type SearchResult } from '$lib/api/client';
+  import { feedAddress } from '$lib/setup';
   import { bytes, count } from '$lib/format';
   import { app } from '$lib/state/app.svelte';
   import { providers } from '$lib/state/providers.svelte';
@@ -10,12 +11,23 @@
 
   interface Props {
     open: boolean;
+    definition?: boolean;
+    feed?: string;
+    name?: string;
+    apiKey?: string;
     onclose: () => void;
   }
 
-  let { open, onclose }: Props = $props();
+  let { open, onclose, definition = false, feed = "", name = "", apiKey = "" }: Props = $props();
 
-  let mode = $state<'definition' | 'torznab'>('definition');
+  let mode = $derived(definition ? 'definition' : 'torznab');
+  $effect(() => {
+    if (open) {
+      tzName = name;
+      tzUrl = feed;
+      tzKey = apiKey;
+    }
+  });
   let tzName = $state('');
   let tzUrl = $state('');
   let tzKey = $state('');
@@ -74,7 +86,12 @@
     try {
       const view = await app.client.addDefinition(yaml);
       providers.put(view);
-      toasts.success(`${view.name} added`);
+      try {
+        const report=await app.client.testProvider(view.id);
+        if(report.ok) toasts.success(view.name+' added and working');
+        else toasts.error(view.name+' added. Open Details to check its settings.');
+      } catch { toasts.error(view.name+' saved. Test unavailable.'); }
+      await providers.load();
       reset();
       onclose();
     } catch (e) {
@@ -92,11 +109,17 @@
     e?.preventDefault();
     adding = true;
     try {
-      const view = await app.client.addTorznab(tzName.trim(), tzUrl.trim(), tzKey.trim() || null);
+      const parsed=feedAddress(tzUrl);
+      if(!parsed)throw new Error('Use the feed address from your server, without extra search parameters.');
+      const view = await app.client.addTorznab(tzName.trim() || parsed.name || new URL(parsed.url).hostname, parsed.url, tzKey.trim() || parsed.key || null);
       providers.put(view);
-      const report = await app.client.testProvider(view.id);
-      if (report.ok) toasts.success(`${view.name} added and working (${report.result_count} results for “ubuntu”)`);
-      else toasts.error(`${view.name} added, but the test failed: ${report.message ?? report.error_kind}`);
+      try {
+        const report = await app.client.testProvider(view.id);
+        if (report.ok) toasts.success(view.name + ' added and working');
+        else toasts.error(view.name + ' saved. Check the feed link and API key in site settings.');
+      } catch {
+        toasts.error(view.name + ' saved. Test unavailable.');
+      }
       await providers.load();
       reset();
       onclose();
@@ -119,24 +142,27 @@
   }
 </script>
 
-<Modal {open} title="Add a provider" onclose={() => { reset(); onclose(); }}>
-  <div role="tablist" class="mb-4 flex gap-1 rounded-lg bg-surface-2 p-1">
-    <button role="tab" aria-selected={mode === 'definition'} class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium {mode === 'definition' ? 'bg-surface shadow-card' : 'text-muted'}" onclick={() => (mode = 'definition')}>Definition file</button>
-    <button role="tab" aria-selected={mode === 'torznab'} class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium {mode === 'torznab' ? 'bg-surface shadow-card' : 'text-muted'}" onclick={() => (mode = 'torznab')}>Jackett / Prowlarr</button>
-  </div>
+<Modal {open} title={mode==="torznab"?"Connect a server":"Advanced setup"} onclose={() => { reset(); onclose(); }}>
   {#if mode === 'torznab'}
     <form id="torznab-form" class="space-y-3" onsubmit={addTorznab}>
       <p class="text-muted">
-        Connect a Torznab endpoint to search every indexer configured there, including private
-        trackers.
+        Paste the feed link from your server. For Jackett you can also enter its address on port 9117.
       </p>
       <label class="block">
-        <span class="label">Name</span>
-        <input class="input" placeholder="My Jackett" bind:value={tzName} required />
+        <span class="label">Name (optional)</span>
+        <input class="input" placeholder="Automatic" bind:value={tzName} />
       </label>
       <label class="block">
-        <span class="label">Torznab URL</span>
-        <input class="input" placeholder="http://127.0.0.1:9117/api/v2.0/indexers/all/results/torznab/api" bind:value={tzUrl} required />
+        <span class="label">Feed link</span>
+        <input class="input" placeholder="http://server:9117" bind:value={tzUrl} required
+          onpaste={e => {
+            const parsed = feedAddress(e.clipboardData?.getData('text') ?? '');
+            if (parsed?.key) {
+              e.preventDefault();
+              tzUrl = parsed.url;
+              tzKey = parsed.key;
+            }
+          }} />
         <span class="hint">Jackett: copy “Torznab Feed” of an indexer, or use <code>…/indexers/all/results/torznab/api</code>. Prowlarr: <code>http://host:9696/&lt;indexer id&gt;/api</code>.</span>
       </label>
       <label class="block">
@@ -218,11 +244,11 @@
   {#snippet actions()}
     <button class="btn-ghost" onclick={() => { reset(); onclose(); }}>Cancel</button>
     {#if mode === 'torznab'}
-      <button class="btn-primary" type="submit" form="torznab-form" disabled={adding || !tzName.trim() || !tzUrl.trim()}>
+      <button class="btn-primary" type="submit" form="torznab-form" disabled={adding || !tzUrl.trim()}>
         {#if adding}<LoaderCircle size={15} class="animate-spin" />{/if} Add and test
       </button>
     {:else}
-      <button class="btn-primary" disabled={!check?.ok || adding} onclick={add}>Add provider</button>
+      <button class="btn-primary" disabled={!check?.ok || adding} onclick={add}>Add and test</button>
     {/if}
   {/snippet}
 </Modal>

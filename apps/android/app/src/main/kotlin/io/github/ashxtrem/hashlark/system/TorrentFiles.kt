@@ -57,10 +57,20 @@ object TorrentFiles {
     }
 
     /** Offers the saved file to a torrent client. Returns `false` when no app can open it. */
-    fun openWith(context: Context, uri: Uri): Boolean {
+    fun openWith(context: Context, uri: Uri, preferredPackage: String? = null): Boolean {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, MIME_TYPE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // If the chosen magnet app can also handle files, honour the same choice.
+        if (preferredPackage != null && preferredPackage != context.packageName &&
+            MagnetLauncher.handlers(context).any { it.packageName == preferredPackage }) {
+            try {
+                context.startActivity(Intent(intent).setPackage(preferredPackage))
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Some apps only open magnet links.
+            }
+        }
         // This hands the file to another client: keep Hashlark (which also opens .torrent files) out of the chooser.
         val chooser = Intent.createChooser(intent, "Open with").putExtra(
             Intent.EXTRA_EXCLUDE_COMPONENTS,

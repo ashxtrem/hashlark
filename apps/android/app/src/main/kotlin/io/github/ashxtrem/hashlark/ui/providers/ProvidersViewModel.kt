@@ -33,12 +33,35 @@ class ProvidersViewModel(private val app: AppViewModel) : ViewModel() {
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
 
+    val setup = MutableStateFlow<String?>(null)
+
+    fun enable(ids: Set<String>) {
+        if (_saving.value || ids.isEmpty()) return
+        _saving.value = true
+        viewModelScope.launch {
+            try {
+                for (id in ids) {
+                    val site = app.withApi("Could not enable $id") { it.updateProvider(id, ProviderPatch(enabled = true)) }
+                    if (site != null) {
+                        app.putProvider(site)
+                        test(site)
+                    }
+                }
+            } finally {
+                _saving.value = false
+            }
+        }
+    }
+
     fun setEnabled(provider: ProviderView, enabled: Boolean) {
         // Show the change at once; the core's answer replaces it.
         app.putProvider(provider.copy(enabled = enabled))
         viewModelScope.launch {
             val updated = app.withApi("Could not change ${provider.name}") { it.updateProvider(provider.id, ProviderPatch(enabled = enabled)) }
-            if (updated != null) app.putProvider(updated) else app.putProvider(provider)
+            if (updated != null) {
+                app.putProvider(updated)
+                if (enabled) test(updated)
+            } else app.putProvider(provider)
         }
     }
 
@@ -88,7 +111,8 @@ class ProvidersViewModel(private val app: AppViewModel) : ViewModel() {
             val added = app.withApi("Could not add the provider") { it.addTorznab(name.trim(), url.trim(), apiKey) }
             if (added != null) {
                 app.putProvider(added)
-                app.say("${added.name} added")
+                app.say("${added.name} added. Checking connection…")
+                test(added)
             }
             return added
         } finally {
@@ -104,7 +128,8 @@ class ProvidersViewModel(private val app: AppViewModel) : ViewModel() {
             val added = app.withApi { it.addDefinition(yaml) }
             if (added != null) {
                 app.putProvider(added)
-                app.say("${added.name} added")
+                app.say("${added.name} added. Checking connection…")
+                test(added)
             }
             return added
         } finally {
@@ -139,7 +164,12 @@ class ReposViewModel(private val app: AppViewModel) : ViewModel() {
     }
 
     /** Fetches the repository's signed index and asks the user to confirm its key. */
-    fun requestAdd(url: String) {
+    var suggestions: Set<String> = emptySet()
+        private set
+
+    fun requestAdd(url: String, ids: Set<String> = emptySet()) {
+        if ("" in _busy.value) return
+        suggestions = ids
         _busy.update { it + "" }
         viewModelScope.launch {
             try {
@@ -157,15 +187,18 @@ class ReposViewModel(private val app: AppViewModel) : ViewModel() {
     }
 
     /** The user trusts the shown key: add the repository and install its definitions (disabled). */
-    fun confirmAdd() {
+    fun confirmAdd(ids: Set<String>, providers: ProvidersViewModel) {
         val preview = _preview.value ?: return
         _preview.value = null
         _busy.update { it + "" }
         viewModelScope.launch {
             try {
-                app.withApi("Could not add the repository") { it.addRepo(preview.url) }?.let { added ->
-                    app.say("Added ${added.repo.name ?: "repository"}: ${summary(added.sync)}")
+                app.withApi("Could not add the repository") { it.addRepo(preview.url, preview.publicKey) }?.let { added ->
+                    val selected = ids.intersect(added.sync.added.toSet())
+                    val name = added.repo.name ?: "site pack"
+                    app.say(if (selected.isEmpty()) "Added $name. Select sites to enable them." else "Added $name. Checking selected sites…")
                     added.sync.errors.forEach(app::say)
+                    providers.enable(selected)
                 }
                 refresh()
                 app.refreshProviders()

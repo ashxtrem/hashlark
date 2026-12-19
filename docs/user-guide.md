@@ -56,7 +56,7 @@ For example, `hashlark://search?q=the+matrix&cat=movies&imdb=tt0133093`.
 
 ## Downloading
 
-Hashlark's built-in torrent client downloads and seeds torrents on your computer, on the headless server and on Android. It's on by default. To use your own torrent client instead, turn off **Use the built-in torrent client** under **Settings → Torrent client**. Results then open in your own client, as they did before.
+Hashlark's built-in torrent client downloads and seeds torrents on your computer, on the headless server and on Android. It's on by default. To use your own torrent client instead, open **Settings → Download with**, select a destination and save changes. **Ask each time** keeps Hashlark available and shows a chooser for search results. A long press on Android or Shift-click on desktop opens Hashlark's download options. You can also select a paired device for magnet links. On desktop, use **System default torrent app** if your app is not detected in a standard install location.
 
 Torrent traffic connects directly. It never goes through Tor or the search proxy. The optional SOCKS5 proxy for torrents covers only TCP connections to peers and trackers. DHT and uTP (UDP) still connect directly. The Downloads page says so as well.
 
@@ -67,7 +67,7 @@ Torrent traffic connects directly. It never goes through Tor or the search proxy
 - To see the Add dialog for every torrent, turn on **Ask where to save each torrent** in Settings.
 - On the **Downloads** page in the sidebar, paste a magnet link and click **Add**. Or click **Open .torrent** and pick one or more `.torrent` files. You can also drop a `.torrent` file onto the window.
 - Magnet links from your browser or other apps open in Hashlark when it is the magnet handler (see [Opening magnet links](#opening-magnet-links-with-hashlark)). Hashlark also adds `.torrent` files that you open with it.
-- **Watched folder** (desktop and server): set a folder under **Settings → Torrent client → Watched folder**. Each `.torrent` file you put in it is added, then renamed to `name.torrent.added` so it isn't added twice. The folder is checked every 5 seconds.
+- **Watched folder** (desktop and server): set a folder under **Settings → Download with → Watched folder**. Each `.torrent` file you put in it is added, then renamed to `name.torrent.added` so it isn't added twice. The folder is checked every 5 seconds.
 - **One-time notice:** before your first download, Hashlark asks you to accept a notice. Downloading shares pieces with other people, and it shows them your IP address. Only download what you have the right to. The answer is remembered, and the notice isn't shown again.
 
 ### Pause, Stop and other actions
@@ -90,7 +90,7 @@ A torrent you created with **Create** never deletes your original files, even wh
 
 - The filters are **All**, **Downloading**, **Seeding**, **Queued**, **Paused**, **Stopped**, **Finished** and **Error**. Each shows a count. **Filter by name** narrows the list by name.
 - The **Queued** filter shows the queue in order. Drag rows to reorder them. You can also select torrents and use **Move to top**, **Move up**, **Move down** or **Move to bottom**. On the keyboard, Ctrl+↑ and Ctrl+↓ move the focused row.
-- By default, 3 downloads and 5 seeds run at once. Change **Active downloads** and **Active seeds** under **Settings → Torrent client → Queue and seeding**.
+- By default, 3 downloads and 5 seeds run at once. Change **Active downloads** and **Active seeds** under **Settings → Download with → Queue and seeding**.
 
 ### Seeding
 
@@ -114,7 +114,7 @@ Saving drops the torrent's peers for a moment. The transfer carries on within se
 
 ### Connections
 
-- **Peers:** up to 1000 connections in total and 200 per torrent on desktop and server. On Android the defaults are 400 and 100. Change them under **Settings → Torrent client → Connections**, or for one torrent. The total is shared between running torrents, so it is approximate, and incoming connections can briefly go over it.
+- **Peers:** up to 1000 connections in total and 200 per torrent on desktop and server. On Android the defaults are 400 and 100. Change them under **Settings → Download with → Connections**, or for one torrent. The total is shared between running torrents, so it is approximate, and incoming connections can briefly go over it.
 - **Listen port:** `0` picks a random port (from 49152 to 65534) on first start, and keeps it afterwards. The headless server always uses 6881. Forward that port on your router, or let UPnP do it, so more peers can reach you.
 
 ### Speed limits and the schedule
@@ -140,7 +140,7 @@ Saving drops the torrent's peers for a moment. The transfer carries on within se
 
 ### Opening magnet links with Hashlark
 
-- **Windows and Linux:** turn on **Open magnet links with Hashlark** under **Settings → Torrent client**. Your browser and other apps then send magnet links to Hashlark. On Windows, if you have set another app for magnet links under **Default apps**, Windows keeps using that app. Change it there.
+- **Windows and Linux:** turn on **Open magnet links with Hashlark** under **Settings → Download with**. Your browser and other apps then send magnet links to Hashlark. On Windows, if you have set another app for magnet links under **Default apps**, Windows keeps using that app. Change it there.
 - **macOS:** choose Hashlark as the app for magnet links yourself, in Finder or in the settings of another torrent app.
 
 ### The tray
@@ -203,20 +203,32 @@ Some networks, such as guest Wi-Fi and some routers, block the way devices find 
 
 ## Providers
 
-**Providers** lists every indexer, with its health:
+Open **Search sites**. On a phone tap **Add sites**. Type a name, filter by category or paste a website address. Choose the sites you want and press **Enable and test**. Hashlark checks the connection to each selected site. Unselected sites keep their current settings.
+
+You can also share a web page to Hashlark from an Android browser or drag a link from a desktop browser onto Hashlark. The catalogue matches the website and known mirrors locally. An unfamiliar site needs a site pack, a server that supports it or a definition.
+
+Under **Site settings** you can check each site's health. On Android, tap a site to see these details.
 
 - *Healthy*, *Unreliable* or *Failing*, plus its success rate and typical response time;
 - *Paused*: the provider failed five times in a row. It's skipped for 15 minutes, then 1 hour, then 6 hours, and retried automatically. Turning it off and on again un-pauses it straight away.
 
 Use **Test** to try a provider now. **Details** shows its settings, network route and definition.
 
-Hashlark starts with legal sources only: the Internet Archive, Linuxtracker, Academic Torrents, FOSS Torrents and Public Domain Torrents (classic films). To add more, use **Add provider**:
+Hashlark starts with the Internet Archive, Linuxtracker, Academic Torrents, FOSS Torrents and Public Domain Torrents.
 
-- **Definition file:** paste or load a `.yml` definition, check it, preview a search, then add it. Writing definitions is covered in [definition-format.md](definition-format.md).
-- **Jackett / Prowlarr:** enter the Torznab URL and API key to search every indexer configured there, including private trackers.
-- **Definition repositories** (at the bottom of the page): add a repository URL to get a curated set of definitions that update themselves daily.
-  - Repositories are signed. Hashlark remembers the key and refuses updates signed with a different one.
-  - New providers from a repository start **disabled**, so you can choose which to use.
+### Add a site pack
+
+Open a shared Hashlark pack link, use **Scan QR**, or choose **Add site pack** (**Add pack** on Android) and paste a pack address. Review the site list and check the publisher's signing key against a source you trust. Select the sites you want, then choose **Trust and add** or **Trust and enable**. Other sites in the pack stay off. Hashlark checks for updates daily and rejects a changed publisher key.
+
+### Copy a setup to another device
+
+Select sites and choose **Share QR**. With no selection Hashlark shares your enabled sites. Scan the code on the second device, then review and confirm. The desktop scanner also accepts an image file. For a selection from a single signed pack the code includes the pack address. Mixed selections share site IDs, so install the matching packs first. Share one server feed at a time to transfer its address. Enter API keys separately on each device. Check the address before sharing, especially for private servers.
+
+### Connect a server or import a definition
+
+Choose **Connect Jackett / Prowlarr** and paste a Torznab feed copied from your server. For Jackett you can also enter the server address on port 9117. On a phone, use the computer's network address. Supply the server's API key if needed. Hashlark can choose a name automatically. Use **Add and test** to check the connection.
+
+Under **Advanced**, you can still paste or load a YAML definition. Desktop also has a visual editor. See the [definition format](definition-format.md).
 
 Providers that need an account show their settings under **Details**. Passwords and API keys are kept in your system keychain.
 
@@ -245,13 +257,13 @@ A provider's status explains what went wrong:
 | Network & privacy | Encrypted DNS provider, proxy, Tor, requests per second per site. |
 | Magnet links | Add public trackers to every magnet, and a tracker-list URL that's refreshed daily. |
 | Downloads | Folder for `.torrent` files. |
-| Torrent client | The built-in client on or off, download folder, listen port, connections, speed limits, weekly schedule, seeding, queue, power, SOCKS5 proxy for torrents, watched folder. See [Downloading](#downloading). |
+| Download with | Default app, paired device, ask each time, download folder, listen port, connections, speed limits, weekly schedule, seeding, queue, power, SOCKS5 proxy for torrents, watched folder. See [Downloading](#downloading). |
 | Devices on this network | Sharing results with your phone: on or off, **Pair a phone**, paired devices. |
 | Appearance & updates | Light, dark or system theme; automatic update checks. |
 
 ## Android
 
-Download the APK for your phone from the [releases page](https://github.com/ashxtrem/hashlark/releases): `arm64-v8a` fits nearly every phone (including the Galaxy Z Fold7); the `universal` APK works everywhere and is larger. Open it and allow your browser or file manager to install apps. Check the APK against `SHA256SUMS` and the signing-certificate fingerprint in the release notes if you like. Hashlark needs Android 8.0 or newer and a torrent client that opens magnet links.
+Download the APK for your phone from the [releases page](https://github.com/ashxtrem/hashlark/releases): `arm64-v8a` fits nearly every phone (including the Galaxy Z Fold7); the `universal` APK works everywhere and is larger. Open it and allow your browser or file manager to install apps. Check the APK against `SHA256SUMS` and the signing-certificate fingerprint in the release notes if you like. Hashlark needs Android 8.0 or newer.
 
 Everything above works the same on Android. What is different:
 
@@ -259,7 +271,7 @@ Everything above works the same on Android. What is different:
 - **Provider status is one chip** next to the result count ("4 providers", or "3 of 4 providers" in red when some failed) so the results get the room. Tap it for each provider's count and speed, and for the way forward when a site needs a browser check.
 - **Search from anywhere:** share text or an IMDb link to Hashlark, or select text in any app and choose *Search in Hashlark*. Long-press the app icon for *New search*, *Favourites*, *History* and your last searches.
 - **Send to computer:** on a result's details or its long-press menu, send it to Hashlark on your computer; see [Send results to another device](#send-results-to-another-device). **Settings, Devices on this network** turns this on or off, shows the phone's address and a pairing PIN, and lists paired devices.
-- **Torrent client:** the built-in client downloads magnets and `.torrent` files. Android-specific details are in [Downloading](#on-android). With the built-in client off, magnets open in the client Android picks; choose one in **Settings, Magnets and downloads**. `.torrent` files are saved to your Downloads folder and can be opened from the message that appears.
+- **Torrent client:** the built-in client downloads magnets and `.torrent` files. Android-specific details are in [Downloading](#on-android). Choose an installed app under **Settings → Download with**. If the app is no longer available, Hashlark asks which app to use.
 - **Adding providers:** open a `.yml` definition from a file manager, or a `hashlark://repo?url=...` link. Hashlark always shows what it found and asks before adding. For a repository it shows the signing key first; only accept keys of people you trust.
 - **Browser checks** open in a window inside the app: pass the check, then tap **Done**.
 - **Tor:** built-in Tor works on Android and starts only when needed; on networks that block Tor, install Orbot (which supports bridges), start it, and choose *Orbot or my own Tor* in Settings.

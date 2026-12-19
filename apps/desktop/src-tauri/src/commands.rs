@@ -38,12 +38,89 @@ pub enum OpenOutcome {
     NoHandler,
 }
 
+/// Only launch known clients at conventional install paths. Neither a link nor a
+/// setting supplies an executable, a command line, or a shell argument list.
+fn installed_clients() -> Vec<(&'static str, PathBuf)> {
+    #[cfg(windows)]
+    let candidates = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .flat_map(|root| {
+            [
+                ("qBittorrent", r"qBittorrent\qbittorrent.exe"),
+                ("Transmission", r"Transmission\transmission-qt.exe"),
+                ("Deluge", r"Deluge\deluge.exe"),
+                ("BiglyBT", r"BiglyBT\BiglyBT.exe"),
+            ]
+            .map(|(name, path)| (name, PathBuf::from(&root).join(path)))
+        });
+    #[cfg(target_os = "macos")]
+    let candidates = ["qBittorrent", "Transmission", "Deluge", "BiglyBT"]
+        .into_iter()
+        .map(|name| (name, PathBuf::from(format!("/Applications/{name}.app"))));
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let candidates = ["/usr/bin", "/usr/local/bin", "/snap/bin"]
+        .into_iter()
+        .flat_map(|dir| {
+            [
+                ("qBittorrent", "qbittorrent"),
+                ("Transmission", "transmission-gtk"),
+                ("Deluge", "deluge"),
+                ("KTorrent", "ktorrent"),
+            ]
+            .map(|(name, file)| (name, Path::new(dir).join(file)))
+        });
+    let mut seen = std::collections::HashSet::new();
+    candidates
+        .filter(|(name, path)| path.exists() && seen.insert(*name))
+        .collect()
+}
+
+#[tauri::command]
+pub fn torrent_clients() -> Vec<String> {
+    installed_clients()
+        .into_iter()
+        .map(|(name, _)| name.to_owned())
+        .collect()
+}
+
+fn launch_client(client: &str, target: &str) -> Result<(), String> {
+    let (_, path) = installed_clients()
+        .into_iter()
+        .find(|(name, _)| *name == client)
+        .ok_or("That app is no longer installed. Choose another app in Settings.")?;
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut open = std::process::Command::new("/usr/bin/open");
+        open.arg("-a").arg(path);
+        open
+    };
+    #[cfg(not(target_os = "macos"))]
+    let mut command = std::process::Command::new(path);
+    let mut child = command.arg(target).spawn().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
 /// Hands a magnet link to the app the OS has registered for it. ADR 0008's
 /// OS hand-off is now the path for when the built-in client is off (plan
 /// `docs/torrent-client-plan.md` §2); with it on, the UI adds magnets
 /// through the HTTP API instead.
 #[tauri::command]
-pub fn open_magnet(app: AppHandle, url: String) -> Result<OpenOutcome, String> {
+pub fn open_magnet(
+    app: AppHandle,
+    url: String,
+    client: Option<String>,
+) -> Result<OpenOutcome, String> {
+    if let Some(client) = client {
+        if !url.starts_with("magnet:?") {
+            return Err("not a magnet link".into());
+        }
+        launch_client(&client, &url)?;
+        return Ok(OpenOutcome::Opened);
+    }
     hand_off_magnet(&app, &url)
 }
 
@@ -85,6 +162,7 @@ pub async fn save_torrent(
     url: String,
     title: String,
     open: bool,
+    client: Option<String>,
 ) -> Result<String, String> {
     let url = Url::parse(&url).map_err(|e| e.to_string())?;
     let path = backend
@@ -92,7 +170,9 @@ pub async fn save_torrent(
         .save_torrent(&url, &title)
         .await
         .map_err(|e| e.to_string())?;
-    if open {
+    if open && let Some(client) = client {
+        launch_client(&client, &path.to_string_lossy())?;
+    } else if open {
         app.opener()
             .open_path(path.to_string_lossy(), None::<&str>)
             .map_err(|e| e.to_string())?;

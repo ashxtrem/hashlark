@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,8 +93,8 @@ import kotlinx.coroutines.launch
 private enum class Section(val title: String, val summary: String, val icon: ImageVector) {
     Search("Search", "Timeouts, concurrency, history", Icons.Filled.Search),
     Network("Network and privacy", "Encrypted DNS, proxy, Tor", Icons.Filled.Lock),
-    Torrents("Torrent client", "Built-in downloads, speed, schedule, power", Icons.Filled.Download),
-    Magnets("Magnets and downloads", "Torrent app, trackers, .torrent files", Icons.Filled.Tag),
+    Torrents("Download with", "Choose an app, computer or Hashlark", Icons.Filled.Download),
+    Magnets("Magnet settings", "Trackers and .torrent files", Icons.Filled.Tag),
     Devices("Devices on this network", "Send results to your computer", Icons.Filled.Devices),
     Appearance("Appearance and updates", "Theme, colours, update check", Icons.Filled.Palette),
     About("About", "Version, licence, privacy", Icons.Filled.Info),
@@ -305,38 +306,35 @@ private fun TorStatusText(app: AppViewModel) {
 }
 
 @Composable
-private fun MagnetsSection(settings: Settings, vm: SettingsViewModel, app: AppViewModel) {
+internal fun ClientPicker(settings: Settings, vm: SettingsViewModel) {
     val context = LocalContext.current
-    val prefs = context.hashlark.prefs
-    val scope = rememberCoroutineScope()
-    val chosen by prefs.magnetPackage.collectAsStateWithLifecycle(initialValue = null)
+    val prefs = remember(context) { io.github.ashxtrem.hashlark.system.AppPrefs(context) }
+    val legacy by prefs.magnetPackage.collectAsStateWithLifecycle(initialValue = null)
     val handlers = remember { MagnetLauncher.handlers(context) }
-    var menu by remember { mutableStateOf(false) }
-
-    Text("Torrent app", style = MaterialTheme.typography.labelLarge)
-    Text(
-        "Used when the built-in client is off (Settings, Torrent client).",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (handlers.isEmpty()) {
-        Text(
-            "No app that opens magnet links is installed. Install a torrent client; until then, magnets can be copied or shared.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        Box {
-            OutlinedButton(onClick = { menu = true }, Modifier.fillMaxWidth()) {
-                Text(handlers.firstOrNull { it.packageName == chosen }?.label ?: "Ask each time (Android decides)", Modifier.weight(1f))
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Ask each time (Android decides)") }, onClick = { menu = false; scope.launch { prefs.setMagnetPackage(null) } })
-                handlers.forEach { h ->
-                    DropdownMenuItem(text = { Text(h.label) }, onClick = { menu = false; scope.launch { prefs.setMagnetPackage(h.packageName) } })
-                }
-            }
+    val current = if (settings.torrents.enabled) settings.downloads.destination?.takeIf { it == "ask" } ?: "builtin"
+        else settings.downloads.destination ?: legacy ?: "ask"
+    val choices = listOf("builtin" to "Hashlark • built in", "ask" to "Ask each time") +
+        handlers.map { it.packageName to it.label } + ("device" to "Send to a paired device")
+    Text("Download search results with", style = MaterialTheme.typography.titleMedium)
+    choices.forEach { (id, label) ->
+        Row(Modifier.fillMaxWidth().selectable(current == id, role = androidx.compose.ui.semantics.Role.RadioButton) {
+            vm.edit { it.copy(
+                downloads = it.downloads.copy(destination = id),
+                torrents = it.torrents.copy(enabled = id == "builtin" || id == "ask"),
+            ) }
+        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.RadioButton(current == id, onClick = null)
+            Text(label, Modifier.padding(start = 12.dp))
         }
     }
+    if (handlers.isEmpty()) Text("Install a torrent app to see it here.", style = MaterialTheme.typography.bodySmall)
+    if (current == "device") Text("Choose the receiving device each time. Pair it first under Devices.")
+    if (current == "ask") Text("Hashlark stays available alongside your installed apps.")
+}
+
+@Composable
+private fun MagnetsSection(settings: Settings, vm: SettingsViewModel, app: AppViewModel) {
+    val scope = rememberCoroutineScope()
     SwitchRow(
         "Add public trackers to every magnet",
         settings.magnets.appendDefaultTrackers,

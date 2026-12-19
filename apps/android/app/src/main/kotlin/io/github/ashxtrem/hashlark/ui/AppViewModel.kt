@@ -44,7 +44,8 @@ data class UiMessage(
 sealed interface AppEvent {
     data class Navigate(val destination: Destination) : AppEvent
     data class RunSearch(val query: io.github.ashxtrem.hashlark.core.SearchQuery) : AppEvent
-    data class ImportRepo(val url: String) : AppEvent
+    data class ImportSites(val link: String) : AppEvent
+    data class ImportRepo(val url: String, val ids: Set<String> = emptySet()) : AppEvent
     data class ImportDefinition(val yaml: String, val fileName: String?) : AppEvent
 
     /** A magnet link or `.torrent` file opened from another app, for the built-in client. */

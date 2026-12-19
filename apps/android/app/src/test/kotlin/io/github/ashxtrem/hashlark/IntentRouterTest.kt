@@ -19,6 +19,28 @@ import org.robolectric.annotation.Config
 @Config(application = android.app.Application::class)
 @RunWith(RobolectricTestRunner::class)
 class IntentRouterTest {
+    @Test
+    fun browserSharesAndQrLinksOpenSiteReview() {
+        val url = "https://www.archive.org/details/example"
+        val share = route(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "Archive\n$url"))
+        assertEquals(AppEvent.ImportSites(url), share)
+        val code = io.github.ashxtrem.hashlark.ui.providers.setupLink("repo", "https://example.org/index.json", setOf("abc", "def"))
+        val event = route(Intent(Intent.ACTION_VIEW, Uri.parse(code)))
+        assertEquals(AppEvent.ImportRepo("https://example.org/index.json", setOf("abc", "def")), event)
+    }
+
+    @Test
+    fun catalogueMatchesMirrorsAndNormalizesFeedLinks() {
+        val site = providerView("example").copy(source = io.github.ashxtrem.hashlark.core.ProviderSource.Definition(
+            links = listOf("https://example.org", "https://mirror.test")
+        ))
+        assertTrue(io.github.ashxtrem.hashlark.ui.providers.siteMatches(site, "https://www.mirror.test/path"))
+        assertTrue(!io.github.ashxtrem.hashlark.ui.providers.siteMatches(site, "https://example.org.evil.test"))
+        assertEquals("http://server:9117/api/v2.0/indexers/all/results/torznab/api",
+            io.github.ashxtrem.hashlark.ui.providers.feedUrl("http://server:9117?apikey=secret"))
+        assertNull(io.github.ashxtrem.hashlark.ui.providers.feedUrl("file:///test"))
+    }
+
     private fun route(intent: Intent, files: Map<String, String> = emptyMap()) =
         IntentRouter.route(intent, readText = { files[it.toString()] })
 

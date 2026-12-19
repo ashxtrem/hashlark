@@ -116,7 +116,7 @@ class FakeApi(
     }
     override suspend fun repos() = emptyList<RepoView>()
     override suspend fun previewRepo(url: String) = RepoPreview(url, "Repo", "AB12-CD34", 2)
-    override suspend fun addRepo(url: String) = AddRepoResponse(RepoView("r", url), SyncReport())
+    override suspend fun addRepo(url: String, publicKey: String) = AddRepoResponse(RepoView("r", url), SyncReport())
     override suspend fun syncRepo(id: String) = SyncReport()
     override suspend fun removeRepo(id: String) = Unit
     override suspend fun refreshTrackers() = 0

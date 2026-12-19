@@ -228,5 +228,13 @@ class TorrentServiceTest {
             )
         }
         assertEquals(listOf("org.client.a"), MagnetLauncher.handlers(context).map { it.packageName })
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"
+        for (preferred in listOf(null, "org.removed")) {
+            MagnetLauncher.open(activity, magnet, preferred)
+            assertEquals(Intent.ACTION_CHOOSER, shadowOf(activity).nextStartedActivity.action)
+        }
+        MagnetLauncher.open(activity, magnet, "org.client.a")
+        assertEquals("org.client.a", shadowOf(activity).nextStartedActivity.`package`)
     }
 }

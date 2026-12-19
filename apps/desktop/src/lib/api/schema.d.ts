@@ -302,6 +302,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review the publisher and sites before adding a pack. */
+        post: operations["preview_repo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{id}": {
         parameters: {
             query?: never;
@@ -642,6 +659,7 @@ export interface components {
             url: string;
         };
         AddRepoRequest: {
+            public_key?: string | null;
             /** @description The repository folder or its `index.json`. */
             url: string;
         };
@@ -789,6 +807,11 @@ export interface components {
             resolver: components["schemas"]["DohResolver"];
         };
         DownloadSettings: {
+            /**
+             * @description Preferred result destination on this device (never an executable path).
+             * @default null
+             */
+            destination: string | null;
             /**
              * @description Where `.torrent` files are saved. `None` means the OS downloads folder.
              * @default null
@@ -1105,6 +1128,21 @@ export interface components {
             /** @description Trackers fetched from the list URL. */
             fetched: number;
         };
+        /**
+         * @description What a repository looks like before it is added: lets a front end show
+         *     the signing key for the user to trust (trust on first use).
+         */
+        RepoPreview: {
+            definitions: number;
+            /** @description Already added. */
+            exists: boolean;
+            /** @description Short form of the signing key that would be pinned. */
+            fingerprint: string;
+            name: string;
+            public_key: string;
+            sites: string[];
+            url: string;
+        };
         /** @description A definition repository as shown to users. */
         RepoView: {
             /** @description Shipped with Hashlark; can't be removed. */
@@ -1317,6 +1355,7 @@ export interface components {
         Settings: {
             /**
              * @default {
+             *       "destination": null,
              *       "torrent_dir": null
              *     }
              */
@@ -2500,6 +2539,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    preview_repo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRepoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepoPreview"];
                 };
             };
         };

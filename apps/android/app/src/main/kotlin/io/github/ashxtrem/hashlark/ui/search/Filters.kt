@@ -153,7 +153,7 @@ fun FilterPanel(
                 }
             }
             Text("Tap the chosen sort again to reverse it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Providers", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+            Text("Search sites", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
             if (enabled.isEmpty()) {
                 Text("No provider is enabled. Turn some on under Providers.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {

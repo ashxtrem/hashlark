@@ -17,7 +17,7 @@ enum class Destination(val label: String, val icon: ImageVector) {
     Downloads("Downloads", Icons.Filled.Download),
     Favorites("Favourites", Icons.Filled.Star),
     History("History", Icons.Filled.History),
-    Providers("Providers", Icons.Filled.Hub),
+    Providers("Search sites", Icons.Filled.Hub),
     Settings("Settings", Icons.Filled.Settings),
     ;
 

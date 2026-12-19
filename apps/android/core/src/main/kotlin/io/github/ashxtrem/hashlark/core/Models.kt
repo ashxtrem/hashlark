@@ -345,6 +345,8 @@ data class RepoPreview(
     val fingerprint: String,
     val definitions: Int = 0,
     val exists: Boolean = false,
+    @SerialName("public_key") val publicKey: String = "",
+    val sites: List<String> = emptyList(),
 )
 
 @Serializable
@@ -431,6 +433,7 @@ data class MagnetSettings(
 
 @Serializable
 data class DownloadSettings(
+    val destination: String? = null,
     @SerialName("torrent_dir") val torrentDir: String? = null,
 )
 

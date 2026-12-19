@@ -7,7 +7,8 @@ A fast, private, cross-platform torrent **search and download** app. Hashlark as
   - results stream in as each site answers;
   - the same torrent found on several sites is shown once;
   - results are ranked by relevance, seeders and age.
-- **Add any site without code:**
+- **Quick setup on desktop and Android.** Find a search site by name, category or website address, enable several at once and test their connections. Share selections with a QR code or open a signed site pack. Choose a torrent app or paired device under **Settings → Download with**.
+- **Add a custom site without code:**
   - describe a site in a YAML [definition](docs/definition-format.md), write one visually with the built-in editor, or convert Jackett definitions;
   - connect Jackett/Prowlarr through Torznab;
   - subscribe to signed definition repositories that update themselves.

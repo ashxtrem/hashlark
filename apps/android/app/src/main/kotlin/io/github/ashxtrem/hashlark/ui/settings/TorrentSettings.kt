@@ -54,12 +54,9 @@ internal fun TorrentSection(settings: Settings, vm: SettingsViewModel) {
     val t = settings.torrents
     fun edit(transform: (TorrentSettings) -> TorrentSettings) = vm.edit { it.copy(torrents = transform(it.torrents)) }
 
-    SwitchRow(
-        "Use the built-in client",
-        t.enabled,
-        { v -> edit { it.copy(enabled = v) } },
-        description = "Download results inside Hashlark. When it's off, results open in your torrent app.",
-    )
+    ClientPicker(settings, vm)
+    if (!t.enabled) return
+    SectionTitle("Hashlark downloads")
     SwitchRow(
         "Ask before each download",
         t.askOnAdd,

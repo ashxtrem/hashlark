@@ -33,6 +33,7 @@
         </intent>
     </queries>
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:name=".HashlarkApplication"
         android:allowBackup="false"
@@ -88,6 +89,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="sites" android:scheme="hashlark" />
+                <data android:host="feed" android:scheme="hashlark" />
                 <data android:host="repo" android:scheme="hashlark" />
             </intent-filter>
 

@@ -6,6 +6,7 @@
   import Switch from './Switch.svelte';
   import {
     isTauri,
+    torrentClients,
     magnetHandlerRegister,
     magnetHandlerStatus,
     pickFolder,
@@ -17,11 +18,19 @@
   interface Props {
     /** The `torrents` part of the settings being edited; saved with the page. */
     t: Settings['torrents'];
+    downloads: Settings['downloads'];
   }
 
-  let { t = $bindable() }: Props = $props();
+  let { t = $bindable(), downloads = $bindable() }: Props = $props();
 
   const desktop = isTauri();
+  let clients = $state<string[]>([]);
+  $effect(()=>{ void torrentClients().then(list=>clients=list).catch(()=>clients=[]); });
+  let selected = $derived(t.enabled ? (downloads.destination==='ask'?'ask':'builtin') : downloads.destination || 'system');
+  function choose(id:string) {
+    downloads.destination=id;
+    t.enabled=id==='builtin'||id==='ask';
+  }
 
   let handler = $state<MagnetHandlerStatus | null>(null);
   let isSelf = $state(false);
@@ -63,18 +72,28 @@
 </script>
 
 <section class="card space-y-5 p-5" aria-labelledby="torrent-client-title">
-  <h2 id="torrent-client-title" class="font-semibold">Torrent client</h2>
-
-  <div class="flex items-center justify-between gap-4">
-    <div>
-      <p class="text-sm font-medium">Download with Hashlark</p>
-      <p class="hint">
-        Turn off to send results to another torrent client on this computer instead.
-      </p>
-    </div>
-    <Switch bind:checked={t.enabled} label="Use the built-in torrent client" />
-  </div>
-
+  <h2 id="torrent-client-title" class="font-semibold">Download with</h2>
+  <label class="block">
+    <span class="label">Default for search results</span>
+    <select class="input" value={selected} onchange={e=>choose(e.currentTarget.value)}>
+      <option value="builtin">Hashlark · built in</option>
+      <option value="ask">Ask each time</option>
+      {#each clients as client}<option value={'app:'+client}>{client}</option>{/each}
+      <option value="system">System default torrent app</option>
+      {#if desktop}<option value="device">Send to a paired device</option>{/if}
+      {#if selected.startsWith('app:') && !clients.includes(selected.slice(4))}
+        <option value={selected} disabled>{selected.slice(4)} · unavailable</option>
+      {/if}
+    </select>
+  </label>
+  {#if selected==='system' && handler?.is_self}
+    <p class="hint">Hashlark is your system default. Choose another app above or change the system default.</p>
+  {:else if selected==='device'}
+    <p class="hint">Choose a receiving device for each result. Pair devices on the same network.</p>
+  {:else if selected==='ask'}
+    <p class="hint">Hashlark stays available alongside other apps.</p>
+  {/if}
+  {#if t.enabled}
   <div>
     <span class="label">Download folder</span>
     <div class="flex gap-2">
@@ -276,6 +295,7 @@
     </div>
   </div>
 
+  {/if}
   {#if desktop}
     <div class="space-y-4 border-t border-line pt-4">
       <h3 class="text-sm font-semibold">This computer</h3>

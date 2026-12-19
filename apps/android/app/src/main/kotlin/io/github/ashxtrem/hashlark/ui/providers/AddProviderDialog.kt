@@ -15,15 +15,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,11 +43,13 @@ fun AddProviderDialog(
     onDismiss: () -> Unit,
     onAdded: (ProviderView) -> Unit,
     initialYaml: String = "",
+    initialFeed: String? = null,
+    definition: Boolean = false,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(if (initialYaml.isNotEmpty()) 1 else 0) }
+    val importing = definition || initialYaml.isNotEmpty()
     var name by rememberSaveable { mutableStateOf("") }
-    var url by rememberSaveable { mutableStateOf("") }
-    var apiKey by rememberSaveable { mutableStateOf("") }
+    var url by remember { mutableStateOf(feedUrl(initialFeed.orEmpty()) ?: initialFeed.orEmpty()) }
+    var apiKey by remember { mutableStateOf(webAddress(initialFeed.orEmpty())?.getQueryParameter("apikey").orEmpty()) }
     var yaml by rememberSaveable { mutableStateOf(initialYaml) }
     var check by remember { mutableStateOf<DefinitionCheck?>(null) }
     val scope = rememberCoroutineScope()
@@ -66,9 +65,9 @@ fun AddProviderDialog(
     }
 
     // Check the definition a moment after typing stops.
-    LaunchedEffect(yaml, tab) {
+    LaunchedEffect(yaml, importing) {
         check = null
-        if (tab == 1 && yaml.isNotBlank()) {
+        if (importing && yaml.isNotBlank()) {
             delay(400)
             check = vm.checkDefinition(yaml)
         }
@@ -76,23 +75,26 @@ fun AddProviderDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a provider") },
+        title = { Text(if (!importing) "Connect a server" else "Advanced setup") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryTabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Torznab") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Definition") })
-                }
-                if (tab == 0) {
+                if (!importing) {
                     Text(
-                        "A Torznab endpoint from Jackett, Prowlarr or Bitmagnet that you run yourself.",
+                        "Paste a feed link from Jackett or Prowlarr. For Jackett you can also use its address on port 9117.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(
-                        url, { url = it },
-                        label = { Text("Torznab URL") },
+                        url, { input ->
+                            val parsed = webAddress(input)
+                            val key = parsed?.getQueryParameter("apikey")
+                            if (key != null && feedUrl(input) != null) {
+                                apiKey = key
+                                url = feedUrl(input).orEmpty()
+                            } else url = input
+                        },
+                        label = { Text("Feed link") },
                         placeholder = { Text("http://192.168.1.10:9117/api/v2.0/indexers/all/results/torznab/") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -129,17 +131,20 @@ fun AddProviderDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !saving && if (tab == 0) name.isNotBlank() && url.isNotBlank() else check?.ok == true,
+                enabled = !saving && if (!importing) feedUrl(url) != null else check?.ok == true,
                 onClick = {
                     scope.launch {
-                        val added = if (tab == 0) vm.addTorznab(name, url, apiKey.ifBlank { null }) else vm.addDefinition(yaml)
+                        val added = if (!importing) vm.addTorznab(
+                            name.trim().ifBlank { webAddress(url)?.host ?: "My server" },
+                            feedUrl(url) ?: return@launch, apiKey.ifBlank { null },
+                        ) else vm.addDefinition(yaml)
                         if (added != null) {
                             onAdded(added)
                             onDismiss()
                         }
                     }
                 },
-            ) { Text("Add") }
+            ) { Text("Add and test") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

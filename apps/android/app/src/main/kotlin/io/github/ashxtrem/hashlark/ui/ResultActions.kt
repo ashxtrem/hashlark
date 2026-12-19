@@ -65,23 +65,35 @@ class ResultActions(
      * opens the Add sheet first). When it is off, the result is handed to the user's torrent
      * app as before the built-in client existed (ADR 0008).
      */
-    fun open(result: MergedResult, withOptions: Boolean = false) {
-        if (app.builtInClient) {
+    var chooseClient: MergedResult? by mutableStateOf(null)
+
+    fun open(result: MergedResult, withOptions: Boolean = false, choice: String? = null) {
+        val saved = app.settings.value?.downloads?.destination
+        val destination = choice ?: saved
+        if (destination == "ask" && app.builtInClient && !withOptions) {
+            chooseClient = result
+            return
+        }
+        if (destination == "device" && (choice != null || !app.builtInClient)) {
+            sendToDevice(result)
+            return
+        }
+        if (app.builtInClient && (choice == null || choice == "builtin")) {
             app.requestAdd(AddSource.ResultId(result.id), result.primary.title, withOptions)
             return
         }
         scope.launch {
             val target = app.withApi("Could not open this result") { it.resolve(result.id) } ?: return@launch
             when (target) {
-                is DownloadTarget.Magnet -> openMagnet(target.url)
-                is DownloadTarget.TorrentFile -> saveTorrentFile(result, target.url, saveAs = false, openAfter = true)
+                is DownloadTarget.Magnet -> openMagnet(target.url, choice)
+                is DownloadTarget.TorrentFile -> saveTorrentFile(result, target.url, saveAs = false, openAfter = true, preferredPackage = destination)
             }
         }
     }
 
-    private suspend fun openMagnet(magnet: String) {
+    private suspend fun openMagnet(magnet: String, choice: String? = null) {
         // The same store as the application's prefs (one DataStore per process).
-        val preferred = AppPrefs(context).magnetPackage.first()
+        val preferred = choice ?: app.settings.value?.downloads?.destination ?: AppPrefs(context).magnetPackage.first()
         if (MagnetLauncher.open(context, magnet, preferred) == MagnetLauncher.Outcome.NoHandler) {
             noHandlerMagnet = magnet
         }
@@ -144,14 +156,14 @@ class ResultActions(
         }
     }
 
-    private suspend fun saveTorrentFile(result: MergedResult, url: String, saveAs: Boolean, openAfter: Boolean) {
+    private suspend fun saveTorrentFile(result: MergedResult, url: String, saveAs: Boolean, openAfter: Boolean, preferredPackage: String? = null) {
         val bytes = app.withApi("Could not get the .torrent") { it.fetchTorrent(url) } ?: return
         val name = TorrentFiles.fileName(result.primary.title)
         if (!saveAs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val uri = TorrentFiles.saveToDownloads(context, bytes, name)
                 if (openAfter) {
-                    if (!TorrentFiles.openWith(context, uri)) app.say("Saved $name to Downloads")
+                    if (!TorrentFiles.openWith(context, uri, preferredPackage)) app.say("Saved $name to Downloads")
                 } else {
                     app.say("Saved $name to Downloads", "Open with") {
                         if (!TorrentFiles.openWith(context, uri)) app.say("No app can open .torrent files")

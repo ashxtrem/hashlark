@@ -16,9 +16,15 @@ import { ui } from '$lib/state/ui.svelte';
  * torrent there (`dialog`, from Shift+click, asks first); with it off, it
  * hands the result to the user's own torrent client as before (ADR 0008).
  */
-export async function download(result: MergedResult, opts: { dialog?: boolean } = {}): Promise<void> {
+export async function download(result: MergedResult, opts: { dialog?: boolean; builtin?: boolean } = {}): Promise<void> {
+  const destination = app.settings?.downloads?.destination;
+  if (destination === 'ask' && !opts.builtin && torrents.enabled && !opts.dialog) {
+    ui.chooseClient = result;
+    return;
+  }
   if (!torrents.enabled) {
-    await openInClient(result);
+    if (destination === 'device' && isTauri()) return sendToDevice(result);
+    await openInClient(result, destination?.startsWith('app:') ? destination.slice(4) : undefined);
     return;
   }
   try {
@@ -41,15 +47,15 @@ export function inDownloads(result: MergedResult): boolean {
 }
 
 /** Hands the result to the user's own torrent client (ADR 0008). */
-export async function openInClient(result: MergedResult): Promise<void> {
+export async function openInClient(result: MergedResult, client?: string): Promise<void> {
   try {
     const target = await app.client.resolve(result.id);
     if (target.type === 'magnet') {
-      const outcome = await openMagnet(target.url);
+      const outcome = client ? await openMagnet(target.url, client) : await openMagnet(target.url);
       if (outcome === 'no_handler') ui.noHandlerMagnet = target.url;
       else if (isTauri()) toasts.success('Sent to your torrent client');
     } else {
-      const saved = await openTorrent(target.url, result.primary.title);
+      const saved = await openTorrent(target.url, result.primary.title, client);
       if (saved) toasts.success(`Saved ${saved}`);
     }
   } catch (e) {

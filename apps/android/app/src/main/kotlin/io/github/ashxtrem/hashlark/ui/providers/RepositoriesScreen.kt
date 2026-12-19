@@ -59,12 +59,12 @@ import java.time.format.FormatStyle
 fun RepositoriesScreen(vm: ReposViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val repos by vm.repos.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    val preview by vm.preview.collectAsStateWithLifecycle()
+
     var url by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier.fillMaxSize()) {
-        ScreenTitle("Definition repositories") {
+        ScreenTitle("Site packs") {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to providers") }
         }
         Text(
@@ -78,7 +78,7 @@ fun RepositoriesScreen(vm: ReposViewModel, onBack: () -> Unit, modifier: Modifie
                 value = url,
                 onValueChange = { url = it },
                 modifier = Modifier.weight(1f),
-                label = { Text("Repository address") },
+                label = { Text("Site pack link") },
                 placeholder = { Text("https://example.org/hashlark-definitions/") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -101,7 +101,7 @@ fun RepositoriesScreen(vm: ReposViewModel, onBack: () -> Unit, modifier: Modifie
         }
     }
 
-    preview?.let { TrustDialog(it, onTrust = vm::confirmAdd, onDismiss = vm::cancelAdd) }
+
     removing?.let { id ->
         val repo = repos.orEmpty().firstOrNull { it.id == id }
         if (repo == null) {
@@ -124,26 +124,40 @@ fun RepositoriesScreen(vm: ReposViewModel, onBack: () -> Unit, modifier: Modifie
 
 /** The trust-on-first-use prompt: shows the signing key before it is remembered. */
 @Composable
-fun TrustDialog(preview: RepoPreview, onTrust: () -> Unit, onDismiss: () -> Unit) {
+fun TrustDialog(preview: RepoPreview, suggestions: Set<String>, onTrust: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    var chosen by rememberSaveable(preview.url) { mutableStateOf<List<String>>(preview.sites.filter { it in suggestions }) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.VerifiedUser, contentDescription = null) },
-        title = { Text("Trust this repository?") },
+        title = { Text("Review site pack") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(preview.name, style = MaterialTheme.typography.titleSmall)
                 Text(preview.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${preview.definitions} provider definition${if (preview.definitions == 1) "" else "s"}")
+                Text("${preview.definitions} site${if (preview.definitions == 1) "" else "s"}")
+                TextButton(onClick = { chosen = if (chosen.isEmpty()) preview.sites else emptyList() }) {
+                    Text(if (chosen.isEmpty()) "Select all" else "Clear selection")
+                }
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(preview.sites) { id ->
+                        androidx.compose.material3.TextButton(onClick = {
+                            chosen = if (id in chosen) chosen - id else chosen + id
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            androidx.compose.material3.Checkbox(checked = id in chosen, onCheckedChange = null)
+                            Text(id, Modifier.weight(1f).padding(8.dp))
+                        }
+                    }
+                }
                 Text("Signing key", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(preview.fingerprint, fontFamily = FontFamily.Monospace)
                 Text(
                     "Hashlark remembers this key. Later updates signed with any other key are refused. " +
-                        "Only add repositories from people you trust; new providers start disabled.",
+                        "Trust only known publishers. Selected sites will be enabled and tested.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onTrust) { Text("Trust and add") } },
+        confirmButton = { TextButton(onClick = { onTrust(chosen.toSet()) }) { Text(if (chosen.isEmpty()) "Trust and add" else "Trust and enable (" + chosen.size + ")") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
